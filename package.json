@@ -1,0 +1,39 @@
+{
+  "name": "projet_gestion_stock",
+  "version": "1.0.0",
+  "description": "Système d'aide à la décision pour le suivi, la gestion des stocks et la détermination des disponibilités des produits",
+  "homepage": "https://github.com/maryline-signing-dev/systeme-de-gestion-de-stocks#readme",
+  "bugs": {
+    "url": "https://github.com/maryline-signing-dev/systeme-de-gestion-de-stocks/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maryline-signing-dev/systeme-de-gestion-de-stocks.git"
+  },
+  "license": "MIT",
+  "author": "maryline signing",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tsx watch index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@prisma/adapter-mariadb": "^7.9.1",
+    "@prisma/client": "^7.9.1",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.2.0",
+    "prisma": "^7.9.1",
+    "tsx": "^4.23.12",
+    "typescript": "^7.0.2"
+  }
+}

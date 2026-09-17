@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    // "moduleResolution": "Node",
+    "rootDir": ".",
+    "outDir": "./dist",
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "config/**/*.ts",
+    "modules/**/*.ts",
+    "test-database.ts",
+    "index.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "generated",
+    "dist",
+    "prisma.config.ts"
+  ]
+}

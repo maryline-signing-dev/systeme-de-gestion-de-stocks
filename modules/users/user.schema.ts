@@ -1,0 +1,31 @@
+import { z } from "zod";
+
+export const createUserSchema = z.object({
+    userName: z
+        .string()
+        .trim()
+        .min(2, {
+            error: "Le nom d'utilisateur doit contenir au moins 2 caractères."
+        }),
+
+    email: z.email({
+        error: "L'adresse email doit être sous la forme nom@domaine.extension."
+    }),
+
+    password: z
+        .string()
+        .min(8, {
+            error: "Le mot de passe doit contenir au moins 8 caractères."
+        })
+        .regex(/[A-Z]/, {
+            error: "Le mot de passe doit contenir au moins une majuscule."
+        })
+        .regex(/[0-9]/, {
+            error: "Le mot de passe doit contenir au moins un chiffre."
+        })
+        .regex(/[^A-Za-z0-9]/, {
+            error: "Le mot de passe doit contenir au moins un caractère spécial."
+        })
+});
+
+export type CreateUserInput = z.infer<typeof createUserSchema>;
