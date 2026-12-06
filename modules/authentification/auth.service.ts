@@ -2,21 +2,35 @@ import prisma from "../../config/database";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import type { LoginInput } from "./auth.schema";
+import { buildEffectivePermissions } from "./auth.permissions";
 
 /**
  * Délai d'inactivité max (ms). Au-delà, la session est invalidée.
  * Défaut : 30 minutes.
  */
-const SESSION_INACTIVITY_MS = Number(
-    process.env.SESSION_INACTIVITY_MS || 30 * 60 * 1000
+function readDuration(name: string, fallback: number): number {
+    const value = process.env[name];
+    if (value === undefined || value.trim() === "") return fallback;
+
+    const duration = Number(value);
+    if (!Number.isSafeInteger(duration) || duration <= 0) {
+        throw new Error(`${name} doit être un entier positif exprimé en millisecondes.`);
+    }
+    return duration;
+}
+
+const SESSION_INACTIVITY_MS = readDuration(
+    "SESSION_INACTIVITY_MS",
+    30 * 60 * 1000
 );
 
 /**
  * Durée de vie absolue maximale d'une session (ms).
  * Défaut : 8 heures (filet de sécurité même avec activité continue).
  */
-const SESSION_MAX_AGE_MS = Number(
-    process.env.SESSION_MAX_AGE_MS || 8 * 60 * 60 * 1000
+const SESSION_MAX_AGE_MS = readDuration(
+    "SESSION_MAX_AGE_MS",
+    8 * 60 * 60 * 1000
 );
 
 class AuthService {
@@ -26,19 +40,6 @@ class AuthService {
      */
     private generateToken(): string {
         return crypto.randomBytes(32).toString("hex");
-    }
-
-    /**
-     * Construit les permissions effectives : rôles (RBAC) + directes (ABAC).
-     * Les permissions directes sont toujours incluses (priorité / spécificité).
-     */
-    private buildEffectivePermissions(
-        permissionsFromRoles: string[],
-        permissionsDirect: string[]
-    ): string[] {
-        return Array.from(
-            new Set([...permissionsFromRoles, ...permissionsDirect])
-        );
     }
 
     private mapUserAuth(user: {
@@ -64,8 +65,10 @@ class AuthService {
             isActive: ur.role.isActive,
         }));
 
-        const permissionsFromRoles = user.userRoles.flatMap((ur) =>
-            ur.role.rolePermissions.map((rp) => rp.permission.libelle)
+        const permissionsFromRoles = user.userRoles
+            .filter((ur) => ur.role.isActive)
+            .flatMap((ur) =>
+                ur.role.rolePermissions.map((rp) => rp.permission.libelle)
         );
         const permissionsDirect = user.userPermissions.map(
             (up) => up.permission.libelle
@@ -77,7 +80,7 @@ class AuthService {
             email: user.email,
             isActive: user.isActive,
             roles,
-            permissions: this.buildEffectivePermissions(
+            permissions: buildEffectivePermissions(
                 permissionsFromRoles,
                 permissionsDirect
             ),
@@ -161,32 +164,38 @@ class AuthService {
             throw new Error("INVALID_TOKEN");
         }
 
-        const now = Date.now();
+        const now = new Date();
+        const nowMs = now.getTime();
 
         // Expiration absolue
-        if (new Date(session.expiresAt).getTime() <= now) {
-            await prisma.session.delete({ where: { idSession: session.idSession } });
+        if (session.expiresAt.getTime() <= nowMs) {
+            await prisma.session.deleteMany({ where: { idSession: session.idSession } });
             throw new Error("SESSION_EXPIRED");
         }
 
         // Expiration par inactivité
         const inactiveFor =
-            now - new Date(session.lastActivityAt).getTime();
+            nowMs - session.lastActivityAt.getTime();
         if (inactiveFor > SESSION_INACTIVITY_MS) {
-            await prisma.session.delete({ where: { idSession: session.idSession } });
+            await prisma.session.deleteMany({ where: { idSession: session.idSession } });
             throw new Error("SESSION_INACTIVE");
         }
 
         if (!session.user.isActive) {
-            await prisma.session.delete({ where: { idSession: session.idSession } });
+            await prisma.session.deleteMany({ where: { idSession: session.idSession } });
             throw new Error("USER_INACTIVE");
         }
 
         // Glisser la fenêtre d'activité
-        await prisma.session.update({
-            where: { idSession: session.idSession },
-            data: { lastActivityAt: new Date() },
+        const refreshed = await prisma.session.updateMany({
+            where: {
+                idSession: session.idSession,
+                expiresAt: { gt: now },
+                lastActivityAt: { gte: new Date(nowMs - SESSION_INACTIVITY_MS) },
+            },
+            data: { lastActivityAt: now },
         });
+        if (refreshed.count !== 1) throw new Error("INVALID_TOKEN");
 
         return {
             sessionId: session.idSession,

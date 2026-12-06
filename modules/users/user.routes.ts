@@ -1,59 +1,21 @@
 import { Router } from "express";
 import userController from "./user.controller";
-import userService from "./user.service";
+import { authenticate, requirePermission, requireRole } from "../authentification/auth.middleware";
 
 const router = Router();
 
-/*
-Consultation transversale
-GET /users
-*/
+router.use(authenticate, requireRole("Superadministrateur"), requirePermission("gérer les utilisateurs"));
+
 router.get("/", userController.listUsers.bind(userController));
-
-
-/*
-Créer un utilisateur
-POST /users
- */
 router.post("/", userController.createUser.bind(userController));
-
-/*
-Rechercher des utilisateurs par leur nom
-GET /users/search?name=...
- */
 router.get("/search", userController.searchUsersByName.bind(userController));
-
-/*
-Rechercher des utilisateurs par leur identifiant
-GET /users/:idUser
- */
 router.get("/:idUser", userController.getUsersById.bind(userController));
-
-/*
-Modifier un utilisateur
-PUT /users/:idUser
- */
 router.put("/:idUser", userController.updateUser.bind(userController));
-
-/*
-Désactiver un utilisateur
-PATCH /users/:idUser/disable
- */
-router.patch(
-    "/:idUser/disable",
-    userController.disableUser.bind(userController)
-);
-
- 
-
-
-/*
-Réactiver un utilisateur
-PATCH /users/:idUser/enable
- */
-router.patch(
-    "/:idUser/enable",
-    userController.enableUser.bind(userController)
-);
+router.patch("/:idUser/disable", userController.disableUser.bind(userController));
+router.patch("/:idUser/enable", userController.enableUser.bind(userController));
+router.post("/:idUser/roles", userController.assignRole.bind(userController));
+router.delete("/:idUser/roles/:roleId", userController.removeRole.bind(userController));
+router.post("/:idUser/permissions", userController.associatePermission.bind(userController));
+router.delete("/:idUser/permissions/:permissionId", userController.dissociatePermission.bind(userController));
 
 export default router;

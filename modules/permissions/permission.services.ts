@@ -1,4 +1,5 @@
 import prisma from "../../config/database";
+import { Prisma } from "../../generated/prisma/client";
 import { consult } from "../common/consultation/consultation.service";
 import { ConsultationParams } from "../common/consultation/consultation.types";
 import { permissionConsultationConfig } from "./permission.consultation.config";
@@ -15,6 +16,10 @@ import { permissionConsultationConfig } from "./permission.consultation.config";
  */
 class PermissionService {
 
+    private isUniqueConstraintError(error: unknown): boolean {
+        return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+    }
+
     /**
      * Créer une permission
      */
@@ -22,9 +27,8 @@ class PermissionService {
         libelle: string;
         descriptionPerm?: string;
     }) {
-        return await prisma.permission.create({
-            data,
-        });
+        try { return await prisma.permission.create({ data }); }
+        catch (error) { if (this.isUniqueConstraintError(error)) throw new Error("PERMISSION_ALREADY_EXISTS"); throw error; }
     }
 
     /**
@@ -54,10 +58,8 @@ class PermissionService {
             descriptionPerm?: string;
         }
     ) {
-        return await prisma.permission.update({
-            where: { idPerm },
-            data,
-        });
+        try { return await prisma.permission.update({ where: { idPerm }, data }); }
+        catch (error) { if (this.isUniqueConstraintError(error)) throw new Error("PERMISSION_ALREADY_EXISTS"); throw error; }
     }
 }
 

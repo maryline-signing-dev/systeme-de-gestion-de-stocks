@@ -35,3 +35,13 @@ export const createUserSchema = z.object({
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+export const updateUserSchema = z.object({
+    userName: z.string().trim().min(2).optional(),
+    email: z.email().optional(),
+}).refine((value) => Object.keys(value).length > 0, {
+    message: "Au moins une information doit être fournie.",
+});
+
+export const roleAssignmentSchema = z.object({ roleId: z.uuid() });
+export const permissionAssignmentSchema = z.object({ permissionId: z.uuid() });

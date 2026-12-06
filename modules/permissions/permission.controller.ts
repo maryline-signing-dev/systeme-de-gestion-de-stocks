@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import permissionService from "./permission.services";
 import { consultationSchema } from "../common/consultation/consultation.schema";
+import { createPermissionSchema, updatePermissionSchema } from "./permission.schema";
 
 class PermissionController {
 
@@ -9,15 +10,16 @@ class PermissionController {
      */
     async createPermission(req: Request, res: Response): Promise<void> {
         try {
-            const { libelle, descriptionPerm } = req.body;
+            const parsed = createPermissionSchema.safeParse(req.body);
+            if (!parsed.success) { res.status(400).json({ message: "Données invalides.", errors: parsed.error.issues }); return; }
 
-            const permission = await permissionService.createPermission({
-                libelle,
-                descriptionPerm,
-            });
+            const permission = await permissionService.createPermission(parsed.data);
 
             res.status(201).json(permission);
         } catch (error) {
+            if (error instanceof Error && error.message === "PERMISSION_ALREADY_EXISTS") {
+                res.status(409).json({ message: "Ce libellé de permission est déjà utilisé." }); return;
+            }
             console.error(error);
 
             res.status(500).json({
@@ -102,15 +104,16 @@ class PermissionController {
                 return;
             }
 
-            const { libelle, descriptionPerm } = req.body;
+            const parsed = updatePermissionSchema.safeParse(req.body);
+            if (!parsed.success) { res.status(400).json({ message: "Données invalides.", errors: parsed.error.issues }); return; }
 
-            const permission = await permissionService.updatePermission(idPerm, {
-                libelle,
-                descriptionPerm,
-            });
+            const permission = await permissionService.updatePermission(idPerm, parsed.data);
 
             res.status(200).json(permission);
         } catch (error) {
+            if (error instanceof Error && error.message === "PERMISSION_ALREADY_EXISTS") {
+                res.status(409).json({ message: "Ce libellé de permission est déjà utilisé." }); return;
+            }
             console.error(error);
 
             res.status(500).json({

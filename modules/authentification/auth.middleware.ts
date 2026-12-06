@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from "express";
-import authService from "./auth.service";
 
 export type AuthUser = {
     idUser: string;
@@ -42,13 +41,17 @@ export async function authenticate(
         }
 
         const token = header.slice(7);
+        if (!/^[a-f0-9]{64}$/.test(token)) {
+            res.status(401).json({ message: "Session invalide ou expirée." });
+            return;
+        }
+        const { default: authService } = await import("./auth.service");
         const { user } = await authService.resolveSession(token);
 
         req.authUser = user;
         req.sessionToken = token;
         next();
     } catch (error) {
-        console.error(error);
         if (error instanceof Error) {
             if (error.message === "SESSION_INACTIVE") {
                 res.status(401).json({
@@ -69,8 +72,13 @@ export async function authenticate(
                 });
                 return;
             }
+            if (error.message === "INVALID_TOKEN") {
+                res.status(401).json({ message: "Session invalide ou expirée." });
+                return;
+            }
         }
-        res.status(401).json({ message: "Session invalide ou expirée." });
+        console.error(error);
+        res.status(500).json({ message: "Erreur lors de la validation de la session." });
     }
 }
 
@@ -96,6 +104,26 @@ export function requirePermission(...required: string[]) {
             return;
         }
 
+        next();
+    };
+}
+
+/** Restriction aux rôles système chargés depuis la base à chaque requête. */
+export function requireRole(...requiredRoles: string[]) {
+    return (req: Request, res: Response, next: NextFunction): void => {
+        if (!req.authUser) {
+            res.status(401).json({ message: "Authentification requise." });
+            return;
+        }
+        const hasRole = req.authUser.roles.some(
+            (role) => role.isActive && requiredRoles.some(
+                (required) => required.toLocaleLowerCase("fr") === role.nomRole.toLocaleLowerCase("fr")
+            )
+        );
+        if (!hasRole) {
+            res.status(403).json({ message: "Accès réservé au Superadministrateur." });
+            return;
+        }
         next();
     };
 }

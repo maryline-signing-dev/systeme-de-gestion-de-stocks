@@ -1,14 +1,17 @@
 import { Router } from "express";
 import permissionController from "./permission.controller";
+import { authenticate, requirePermission, requireRole } from "../authentification/auth.middleware";
 
 const router = Router();
 
-router.get("/", permissionController.listPermissions.bind(permissionController));
+router.use(authenticate, requireRole("Superadministrateur"));
 
-router.post("/", permissionController.createPermission.bind(permissionController));
+router.get("/", requirePermission("gérer les permissions"), permissionController.listPermissions.bind(permissionController));
 
-router.get("/:idPerm", permissionController.getPermissionById.bind(permissionController));
+router.post("/", requirePermission("gérer les permissions"), permissionController.createPermission.bind(permissionController));
 
-router.put("/:idPerm", permissionController.updatePermission.bind(permissionController));
+router.get("/:idPerm", requirePermission("gérer les permissions"), permissionController.getPermissionById.bind(permissionController));
+
+router.put("/:idPerm", requirePermission("gérer les permissions"), permissionController.updatePermission.bind(permissionController));
 
 export default router;
