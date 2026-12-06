@@ -9,7 +9,28 @@
 * 🟢 You can import this file directly.
 */
 
+export const ProductStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus]
 
 
-// This file is empty because there are no enums in the schema.
-export {}
+export const StockFlowType = {
+  INCOMING: 'INCOMING',
+  OUTGOING: 'OUTGOING'
+} as const
+
+export type StockFlowType = (typeof StockFlowType)[keyof typeof StockFlowType]
+
+
+export const StockFlowStatus = {
+  PLANNED: 'PLANNED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type StockFlowStatus = (typeof StockFlowStatus)[keyof typeof StockFlowStatus]

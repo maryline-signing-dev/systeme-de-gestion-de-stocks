@@ -98,3 +98,55 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
 }
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum StockFlowType {
+  INCOMING
+  OUTGOING
+}
+
+enum StockFlowStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Product {
+  idProduct        String        @id @default(uuid())
+  designation      String
+  description      String?       @db.Text
+  unit             String
+  referenceQuantity Decimal      @db.Decimal(12, 3)
+  referenceDate    DateTime
+  price            Decimal?      @db.Decimal(14, 2)
+  status           ProductStatus @default(ACTIVE)
+  allowIncoming    Boolean       @default(true)
+  allowOutgoing    Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  flows            StockFlow[]
+
+  @@index([designation])
+  @@index([status])
+}
+
+model StockFlow {
+  idFlow     String         @id @default(uuid())
+  productId  String
+  type       StockFlowType
+  quantity   Decimal        @db.Decimal(12, 3)
+  movementAt DateTime
+  status     StockFlowStatus @default(PLANNED)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  product    Product        @relation(fields: [productId], references: [idProduct], onDelete: Restrict)
+
+  @@index([productId, movementAt])
+  @@index([status, movementAt])
+}

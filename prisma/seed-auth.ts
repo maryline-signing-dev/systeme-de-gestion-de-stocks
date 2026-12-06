@@ -7,6 +7,10 @@ const permissionDefinitions = [
     { libelle: "gérer les utilisateurs", descriptionPerm: "Administrer les comptes utilisateurs." },
     { libelle: "gérer les rôles", descriptionPerm: "Administrer les rôles et leurs permissions." },
     { libelle: "gérer les permissions", descriptionPerm: "Administrer le catalogue des permissions." },
+    { libelle: "consulter les produits", descriptionPerm: "Consulter le catalogue et les états des produits." },
+    { libelle: "gérer les produits", descriptionPerm: "Créer, modifier et archiver les produits." },
+    { libelle: "consulter les flux", descriptionPerm: "Consulter les flux de stock." },
+    { libelle: "gérer les flux", descriptionPerm: "Créer et gérer les flux de stock." },
 ] as const;
 
 async function seedAuth(): Promise<void> {
@@ -15,9 +19,8 @@ async function seedAuth(): Promise<void> {
     const password = process.env.BOOTSTRAP_SUPERADMIN_PASSWORD;
 
     const parsedUser = createUserSchema.safeParse({ userName, email, password });
-    if (!parsedUser.success) {
-        throw new Error("Définis BOOTSTRAP_SUPERADMIN_NAME, BOOTSTRAP_SUPERADMIN_EMAIL et un mot de passe conforme à la politique de sécurité.");
-    }
+    const configuredEmail = parsedUser.success ? parsedUser.data.email : process.env.SPADS_SUPERADMIN_EMAIL?.trim();
+    if (!configuredEmail) throw new Error("Définis les identifiants de bootstrap ou SPADS_SUPERADMIN_EMAIL pour initialiser les rôles et permissions.");
 
     await prisma.$transaction(async (tx) => {
         const superadminRole = await tx.role.upsert({
@@ -25,7 +28,7 @@ async function seedAuth(): Promise<void> {
             create: { nomRole: "Superadministrateur", descriptionRole: "Administration des accès", isUnique: true },
             update: { isUnique: true },
         });
-        await tx.role.upsert({
+        const adminRole = await tx.role.upsert({
             where: { nomRole: "Administrateur" },
             create: { nomRole: "Administrateur", descriptionRole: "Exploitation métier", isUnique: true },
             update: { isUnique: true },
@@ -47,16 +50,22 @@ async function seedAuth(): Promise<void> {
                 create: { roleId: superadminRole.idRole, permissionId: permission.idPerm },
                 update: {},
             });
+            if (definition.libelle === "consulter les produits" || definition.libelle === "gérer les produits" || definition.libelle === "consulter les flux" || definition.libelle === "gérer les flux") {
+                await tx.rolePermission.upsert({
+                    where: { roleId_permissionId: { roleId: adminRole.idRole, permissionId: permission.idPerm } },
+                    create: { roleId: adminRole.idRole, permissionId: permission.idPerm }, update: {},
+                });
+            }
         }
 
-        const existingBootstrapUser = await tx.user.findUnique({ where: { email: parsedUser.data.email } });
+        const existingBootstrapUser = await tx.user.findUnique({ where: { email: configuredEmail } });
         const currentSuperadmin = await tx.userRole.findFirst({
             where: { roleId: superadminRole.idRole },
             include: { user: { select: { email: true } } },
         });
 
         if (currentSuperadmin) {
-            if (currentSuperadmin.user.email !== parsedUser.data.email) {
+            if (currentSuperadmin.user.email !== configuredEmail) {
                 throw new Error("Un Superadministrateur existe déjà; aucun compte n'a été modifié.");
             }
             return;
@@ -65,6 +74,7 @@ async function seedAuth(): Promise<void> {
             throw new Error("Le compte de bootstrap existe déjà sans rôle Superadministrateur; aucun privilège n'a été ajouté.");
         }
 
+        if (!parsedUser.success) throw new Error("Aucun Superadministrateur n'existe encore; définis BOOTSTRAP_SUPERADMIN_NAME, BOOTSTRAP_SUPERADMIN_EMAIL et BOOTSTRAP_SUPERADMIN_PASSWORD.");
         const passwordHash = await bcrypt.hash(parsedUser.data.password, 12);
         await tx.user.create({
             data: {

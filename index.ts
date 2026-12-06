@@ -5,6 +5,8 @@ import userRoutes from "./modules/users/user.routes";
 import permissionRoutes from "./modules/permissions/permission.routes";
 import roleRoutes from "./modules/roles/role.routes";
 import authRoutes from "./modules/authentification/auth.routes";
+import productRoutes from "./modules/products/product.routes";
+import flowRoutes from "./modules/flows/flow.routes";
 
 const app = express();
 
@@ -34,6 +36,8 @@ app.use("/roles", roleRoutes);
  * Routes du module Authentification
  */
 app.use("/auth", authRoutes);
+app.use("/products", productRoutes);
+app.use("/flows", flowRoutes);
 
 /**
  * Démarrage du serveur

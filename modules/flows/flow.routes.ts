@@ -1,0 +1,12 @@
+import { Router } from "express";
+import { authenticate, requirePermission } from "../authentification/auth.middleware";
+import controller from "./flow.controller";
+const router = Router();
+router.use(authenticate);
+router.get("/", requirePermission("consulter les flux"), controller.list.bind(controller));
+router.get("/:idFlow", requirePermission("consulter les flux"), controller.get.bind(controller));
+router.post("/", requirePermission("gérer les flux"), controller.create.bind(controller));
+router.put("/:idFlow", requirePermission("gérer les flux"), controller.update.bind(controller));
+router.patch("/:idFlow/status", requirePermission("gérer les flux"), controller.transition.bind(controller));
+router.patch("/:idFlow/cancel", requirePermission("gérer les flux"), controller.cancel.bind(controller));
+export default router;

@@ -14,6 +14,7 @@
     "config/**/*.ts",
     "modules/**/*.ts",
     "prisma/seed-auth.ts",
+    "prisma/seed-products.ts",
     "test-database.ts",
     "index.ts"
   ],

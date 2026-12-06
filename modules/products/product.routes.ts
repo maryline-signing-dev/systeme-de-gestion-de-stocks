@@ -1,0 +1,13 @@
+import { Router } from "express";
+import { authenticate, requirePermission } from "../authentification/auth.middleware";
+import controller from "./product.controller";
+const router = Router();
+router.use(authenticate);
+router.get("/", requirePermission("consulter les produits"), controller.list.bind(controller));
+router.get("/:idProduct", requirePermission("consulter les produits"), controller.get.bind(controller));
+router.post("/", requirePermission("gérer les produits"), controller.create.bind(controller));
+router.put("/:idProduct", requirePermission("gérer les produits"), controller.update.bind(controller));
+router.patch("/:idProduct/status", requirePermission("gérer les produits"), controller.status.bind(controller));
+router.patch("/:idProduct/archive", requirePermission("gérer les produits"), controller.archive.bind(controller));
+router.patch("/:idProduct/restore", requirePermission("gérer les produits"), controller.restore.bind(controller));
+export default router;

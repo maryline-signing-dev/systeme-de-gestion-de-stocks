@@ -57,7 +57,9 @@ export const ModelName = {
   RolePermission: 'RolePermission',
   UserPermission: 'UserPermission',
   UserRole: 'UserRole',
-  Session: 'Session'
+  Session: 'Session',
+  Product: 'Product',
+  StockFlow: 'StockFlow'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -145,6 +147,38 @@ export const SessionScalarFieldEnum = {
 export type SessionScalarFieldEnum = (typeof SessionScalarFieldEnum)[keyof typeof SessionScalarFieldEnum]
 
 
+export const ProductScalarFieldEnum = {
+  idProduct: 'idProduct',
+  designation: 'designation',
+  description: 'description',
+  unit: 'unit',
+  referenceQuantity: 'referenceQuantity',
+  referenceDate: 'referenceDate',
+  price: 'price',
+  status: 'status',
+  allowIncoming: 'allowIncoming',
+  allowOutgoing: 'allowOutgoing',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const StockFlowScalarFieldEnum = {
+  idFlow: 'idFlow',
+  productId: 'productId',
+  type: 'type',
+  quantity: 'quantity',
+  movementAt: 'movementAt',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StockFlowScalarFieldEnum = (typeof StockFlowScalarFieldEnum)[keyof typeof StockFlowScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -220,4 +254,22 @@ export const SessionOrderByRelevanceFieldEnum = {
 } as const
 
 export type SessionOrderByRelevanceFieldEnum = (typeof SessionOrderByRelevanceFieldEnum)[keyof typeof SessionOrderByRelevanceFieldEnum]
+
+
+export const ProductOrderByRelevanceFieldEnum = {
+  idProduct: 'idProduct',
+  designation: 'designation',
+  description: 'description',
+  unit: 'unit'
+} as const
+
+export type ProductOrderByRelevanceFieldEnum = (typeof ProductOrderByRelevanceFieldEnum)[keyof typeof ProductOrderByRelevanceFieldEnum]
+
+
+export const StockFlowOrderByRelevanceFieldEnum = {
+  idFlow: 'idFlow',
+  productId: 'productId'
+} as const
+
+export type StockFlowOrderByRelevanceFieldEnum = (typeof StockFlowOrderByRelevanceFieldEnum)[keyof typeof StockFlowOrderByRelevanceFieldEnum]
 

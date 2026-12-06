@@ -16,10 +16,11 @@
   "main": "index.js",
   "scripts": {
     "test": "npm run build && node --test dist/modules/authentification/auth.middleware.test.js",
-    "test:integration": "npm run build && node --test dist/modules/authentification/routes.integration.test.js",
+    "test:integration": "npm run build && node --test dist/modules/authentification/routes.integration.test.js dist/modules/flows/products-flows.integration.test.js",
     "dev": "tsx watch index.ts",
     "build": "tsc",
     "seed:auth": "npm run build && node dist/prisma/seed-auth.js",
+    "seed:products": "npm run build && node dist/prisma/seed-products.js",
     "start": "node dist/index.js"
   },
   "dependencies": {

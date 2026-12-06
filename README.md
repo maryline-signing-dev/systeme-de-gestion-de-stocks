@@ -46,7 +46,7 @@ L'API utilise des jetons opaques persistés dans la table `Session`, transmis av
 
 Les permissions effectives réunissent les permissions héritées des rôles actifs (RBAC) et les permissions attribuées directement à l'utilisateur (ABAC). Les routes de gestion des utilisateurs, rôles et permissions exigent également le rôle actif `Superadministrateur` et la permission de gestion correspondante. Les rôles `Superadministrateur` et `Administrateur` sont uniques; le rôle Superadministrateur ne peut pas être désactivé ni renommé.
 
-### Routes disponibles — Phase 1
+### Routes disponibles 
 
 | Méthode | Route | Accès |
 | --- | --- | --- |
@@ -65,6 +65,28 @@ Les permissions effectives réunissent les permissions héritées des rôles act
 Les associations de permissions à un rôle utilisent `POST /roles/:idRole/permissions` avec `{ "permissionId": "..." }` et `DELETE /roles/:idRole/permissions/:permissionId`.
 
 Les erreurs d'accès renvoient `401` si la session est absente ou invalide, et `403` si le rôle ou la permission exigés manquent. Les entrées sont validées avec Zod.
+
+## Produits et flux
+
+Après le déploiement des migrations, initialisez les permissions métier avec `npm run seed:auth`. Le script reconnaît le Superadministrateur local via `SPADS_SUPERADMIN_EMAIL`; les permissions Produits et Flux sont accordées aux rôles Superadministrateur et Administrateur. L'attribution du rôle Administrateur à un compte reste une opération explicite du Superadministrateur.
+
+`npm run seed:products` ajoute, sans supprimer ni modifier les données existantes, les dix produits de démonstration prévus pour un contexte camerounais. Les désignations similaires restent permises; le catalogue ne force pas une unicité que le besoin métier ne demande pas.
+
+| Méthode | Route | Accès |
+| --- | --- | --- |
+| `GET` | `/products` (page, limit, search, status, sortBy, sortOrder) | `consulter les produits` |
+| `GET` | `/products/:idProduct` | `consulter les produits` |
+| `POST`, `PUT` | `/products`, `/products/:idProduct` | `gérer les produits` |
+| `PATCH` | `/products/:idProduct/status` avec `ACTIVE` ou `INACTIVE` | `gérer les produits` |
+| `PATCH` | `/products/:idProduct/archive` | `gérer les produits` |
+| `PATCH` | `/products/:idProduct/restore` | `gérer les produits` |
+| `GET` | `/flows` (page, limit, productId, type, status, from, to, sortOrder) | `consulter les flux` |
+| `GET` | `/flows/:idFlow` | `consulter les flux` |
+| `POST`, `PUT` | `/flows`, `/flows/:idFlow` | `gérer les flux` |
+| `PATCH` | `/flows/:idFlow/status` avec `IN_PROGRESS`, `COMPLETED` ou `CANCELLED` | `gérer les flux` |
+| `PATCH` | `/flows/:idFlow/cancel` | `gérer les flux` |
+
+Un produit actif doit également autoriser le sens demandé pour recevoir un flux, et un flux planifié ne peut passer en cours si le produit a depuis été désactivé ou si le sens a été interdit. Une désignation proche renvoie `409` avec le produit correspondant; le client peut renvoyer la création avec `confirmSimilarDesignation: true` après confirmation de l'utilisateur. Un flux est conservé même lorsqu'il est annulé. Les flux planifiés sont modifiables; les flux en cours peuvent seulement être terminés ou annulés; les états terminés et annulés sont définitifs. Un produit ne peut être archivé tant qu'il conserve un flux planifié ou en cours. Un produit archivé peut être restauré en état actif. Les quantités de flux sont enregistrées sans calculer ni figer un stock résultant; disponibilité et rupture relèvent de la Phase 3.
 
 ## Développement et vérifications
 
