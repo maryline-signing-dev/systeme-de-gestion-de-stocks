@@ -7,7 +7,6 @@ function error(res: Response, e: unknown, fallback: string): void {
     const responses: Record<string, [number, string]> = {
       PRODUCT_NOT_FOUND: [404, "Produit introuvable."], PRODUCT_ARCHIVED: [409, "Un produit archivé ne peut pas être réactivé."],
       PRODUCT_HAS_OPEN_FLOWS: [409, "Le produit comporte des flux planifiés ou en cours."],
-      SIMILAR_PRODUCT_EXISTS: [409, "Une désignation similaire existe. Confirmez la création si les deux produits sont distincts."],
     };
     const mapped = responses[e.message]; if (mapped) { res.status(mapped[0]).json({ message: mapped[1] }); return; }
   }

@@ -16,7 +16,7 @@
   "main": "index.js",
   "scripts": {
     "test": "npm run build && node --test dist/modules/authentification/auth.middleware.test.js",
-    "test:integration": "npm run build && node --test dist/modules/authentification/routes.integration.test.js dist/modules/flows/products-flows.integration.test.js",
+    "test:integration": "npm run build && node --test dist/modules/authentification/routes.integration.test.js dist/modules/flows/products-flows.integration.test.js dist/modules/stock-analysis/stock-analysis.integration.test.js",
     "dev": "tsx watch index.ts",
     "build": "tsc",
     "seed:auth": "npm run build && node dist/prisma/seed-auth.js",

@@ -11,6 +11,9 @@ const permissionDefinitions = [
     { libelle: "gérer les produits", descriptionPerm: "Créer, modifier et archiver les produits." },
     { libelle: "consulter les flux", descriptionPerm: "Consulter les flux de stock." },
     { libelle: "gérer les flux", descriptionPerm: "Créer et gérer les flux de stock." },
+    { libelle: "consulter la disponibilité", descriptionPerm: "Consulter les disponibilités passées, actuelles et projetées." },
+    { libelle: "consulter les ruptures", descriptionPerm: "Consulter les ruptures certaines et estimées." },
+    { libelle: "analyser la rotation", descriptionPerm: "Analyser la rotation automatique ou sur une période choisie." },
 ] as const;
 
 async function seedAuth(): Promise<void> {
@@ -50,7 +53,7 @@ async function seedAuth(): Promise<void> {
                 create: { roleId: superadminRole.idRole, permissionId: permission.idPerm },
                 update: {},
             });
-            if (definition.libelle === "consulter les produits" || definition.libelle === "gérer les produits" || definition.libelle === "consulter les flux" || definition.libelle === "gérer les flux") {
+            if (["consulter les produits", "gérer les produits", "consulter les flux", "gérer les flux", "consulter la disponibilité", "consulter les ruptures", "analyser la rotation"].includes(definition.libelle)) {
                 await tx.rolePermission.upsert({
                     where: { roleId_permissionId: { roleId: adminRole.idRole, permissionId: permission.idPerm } },
                     create: { roleId: adminRole.idRole, permissionId: permission.idPerm }, update: {},

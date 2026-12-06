@@ -4,6 +4,8 @@ export const flowStatusSchema = z.enum(["PLANNED", "IN_PROGRESS", "COMPLETED", "
 export const createFlowSchema = z.object({
   productId: z.string().uuid(), type: flowTypeSchema, quantity: z.coerce.number().finite().positive().max(999999999.999),
   movementAt: z.coerce.date(), status: flowStatusSchema.default("PLANNED"),
+}).refine(value => value.status !== "COMPLETED" || value.movementAt <= new Date(), {
+  message: "Un flux ne peut être enregistré comme réalisé avec une date future.", path: ["movementAt"],
 });
 export const updateFlowSchema = z.object({
   quantity: z.coerce.number().finite().positive().max(999999999.999).optional(), movementAt: z.coerce.date().optional(),

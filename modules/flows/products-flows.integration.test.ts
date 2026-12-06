@@ -39,6 +39,7 @@ test("routes Produits et Flux appliquent authentification, validations et règle
   assert.equal(duplicate.response.status, 201); productIds.push(String(duplicate.body.idProduct));
   const listed = await request(`/products?search=${encodeURIComponent(suffix)}`); assert.equal(listed.response.status, 200); assert.equal((listed.body.pagination as { total: number }).total, 2);
   const invalidFlow = await request("/flows", "POST", { productId, type: "OUTGOING", quantity: 0, movementAt: new Date().toISOString() }); assert.equal(invalidFlow.response.status, 400);
+  const futureCompleted = await request("/flows", "POST", { productId, type: "INCOMING", quantity: 1, movementAt: new Date(Date.now() + 86_400_000).toISOString(), status: "COMPLETED" }); assert.equal(futureCompleted.response.status, 400);
   assert.equal((await request(`/products/${productId}`, "PUT", { allowOutgoing: false })).response.status, 200);
   assert.equal((await request("/flows", "POST", { productId, type: "OUTGOING", quantity: 2, movementAt: new Date().toISOString() })).response.status, 409);
   assert.equal((await request(`/products/${productId}`, "PUT", { allowOutgoing: true })).response.status, 200);
@@ -48,6 +49,7 @@ test("routes Produits et Flux appliquent authentification, validations et règle
   assert.equal((await request(`/flows/${flowId}/status`, "PATCH", { status: "IN_PROGRESS" })).response.status, 200);
   assert.equal((await request(`/flows/${flowId}`, "PUT", { quantity: 4 })).response.status, 409);
   assert.equal((await request(`/products/${productId}/archive`, "PATCH")).response.status, 409);
+  assert.equal((await request(`/products/${productId}/status`, "PATCH", { status: "INACTIVE" })).response.status, 409);
   assert.equal((await request(`/flows/${flowId}/cancel`, "PATCH")).response.status, 200);
   assert.equal((await request(`/flows/${flowId}/status`, "PATCH", { status: "COMPLETED" })).response.status, 409);
   assert.equal((await request(`/products/${productId}/archive`, "PATCH")).response.status, 200);

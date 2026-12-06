@@ -44,6 +44,10 @@ class ProductService {
       const product = await tx.product.findUnique({ where: { idProduct: id } });
       if (!product) throw new Error("PRODUCT_NOT_FOUND");
       if (product.status === "ARCHIVED" && status !== "ACTIVE") throw new Error("PRODUCT_ARCHIVED");
+      if (status === "INACTIVE") {
+        const pending = await tx.stockFlow.count({ where: { productId: id, ...activeFlow } });
+        if (pending) throw new Error("PRODUCT_HAS_OPEN_FLOWS");
+      }
       if (status === "ARCHIVED") {
         const pending = await tx.stockFlow.count({ where: { productId: id, ...activeFlow } });
         if (pending) throw new Error("PRODUCT_HAS_OPEN_FLOWS");

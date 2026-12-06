@@ -38,6 +38,7 @@ class FlowService {
       if (!flow) throw new Error("FLOW_NOT_FOUND");
       const allowed: Record<string, string[]> = { PLANNED: ["IN_PROGRESS", "COMPLETED", "CANCELLED"], IN_PROGRESS: ["COMPLETED", "CANCELLED"] };
       if (!allowed[flow.status]?.includes(status)) throw new Error("FLOW_TRANSITION_INVALID");
+      if (status === "COMPLETED" && flow.movementAt > new Date()) throw new Error("FLOW_DATE_IN_FUTURE");
       if (flow.status === "PLANNED" && status === "IN_PROGRESS") {
         const product = await tx.product.findUnique({ where: { idProduct: flow.productId } });
         if (!product || product.status !== "ACTIVE") throw new Error("PRODUCT_INACTIVE");

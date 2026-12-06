@@ -68,7 +68,7 @@ Les erreurs d'accès renvoient `401` si la session est absente ou invalide, et `
 
 ## Produits et flux
 
-Après le déploiement des migrations, initialisez les permissions métier avec `npm run seed:auth`. Le script reconnaît le Superadministrateur local via `SPADS_SUPERADMIN_EMAIL`; les permissions Produits et Flux sont accordées aux rôles Superadministrateur et Administrateur. L'attribution du rôle Administrateur à un compte reste une opération explicite du Superadministrateur.
+Après le déploiement des migrations, initialisez les permissions métier avec `npm run seed:auth`. Le script reconnaît le Superadministrateur local via `SPADS_SUPERADMIN_EMAIL`; les permissions Produits, Flux et analyses de stock sont accordées aux rôles Superadministrateur et Administrateur. L'attribution du rôle Administrateur à un compte reste une opération explicite du Superadministrateur.
 
 `npm run seed:products` ajoute, sans supprimer ni modifier les données existantes, les dix produits de démonstration prévus pour un contexte camerounais. Les désignations similaires restent permises; le catalogue ne force pas une unicité que le besoin métier ne demande pas.
 
@@ -86,7 +86,19 @@ Après le déploiement des migrations, initialisez les permissions métier avec 
 | `PATCH` | `/flows/:idFlow/status` avec `IN_PROGRESS`, `COMPLETED` ou `CANCELLED` | `gérer les flux` |
 | `PATCH` | `/flows/:idFlow/cancel` | `gérer les flux` |
 
-Un produit actif doit également autoriser le sens demandé pour recevoir un flux, et un flux planifié ne peut passer en cours si le produit a depuis été désactivé ou si le sens a été interdit. Une désignation proche renvoie `409` avec le produit correspondant; le client peut renvoyer la création avec `confirmSimilarDesignation: true` après confirmation de l'utilisateur. Un flux est conservé même lorsqu'il est annulé. Les flux planifiés sont modifiables; les flux en cours peuvent seulement être terminés ou annulés; les états terminés et annulés sont définitifs. Un produit ne peut être archivé tant qu'il conserve un flux planifié ou en cours. Un produit archivé peut être restauré en état actif. Les quantités de flux sont enregistrées sans calculer ni figer un stock résultant; disponibilité et rupture relèvent de la Phase 3.
+Un produit actif doit également autoriser le sens demandé pour recevoir un flux, et un flux planifié ne peut passer en cours si le produit a depuis été désactivé ou si le sens a été interdit. Un produit avec des flux planifiés ou en cours ne peut être ni désactivé ni archivé. Une désignation proche renvoie `409` avec le produit correspondant; le client peut renvoyer la création avec `confirmSimilarDesignation: true` après confirmation de l'utilisateur. Un flux est conservé même lorsqu'il est annulé. Les flux planifiés sont modifiables; les flux en cours peuvent seulement être terminés ou annulés; les états terminés et annulés sont définitifs. Un produit archivé peut être restauré en état actif. Les quantités de flux sont enregistrées sans calculer ni figer un stock résultant.
+
+## Disponibilité, rupture et rotation — Phase 3
+
+Ces calculs sont réalisés à la demande et ne sont pas enregistrés en base.
+
+| Méthode | Route | Accès | Paramètres |
+| --- | --- | --- | --- |
+| `GET` | `/availability/:idProduct` | `consulter la disponibilité` | `at` facultatif (date ISO) ; absent = maintenant |
+| `GET` | `/ruptures/:idProduct` | `consulter les ruptures` | automatique par défaut, ou `mode=custom&from=AAAA-MM-JJ&to=AAAA-MM-JJ` |
+| `GET` | `/rotation/:idProduct` | `analyser la rotation` | automatique par défaut, ou `mode=custom&from=AAAA-MM-JJ&to=AAAA-MM-JJ` |
+
+La disponibilité passée utilise les mouvements réalisés; la disponibilité courante part du stock de référence et applique les flux réalisés. Une date future applique chronologiquement les flux réalisés, planifiés et en cours jusqu'à cette date. Les sorties qui font passer le stock sous zéro sont signalées comme ruptures, même si une entrée ultérieure le rétablit. L'analyse de rupture sépare les ruptures réalisées, les ruptures futures certaines liées aux flux connus et une estimation par consommation nette moyenne. La rotation présente entrées, sorties, consommation nette moyenne, dispersion quotidienne et période observée. L'historique est déclaré insuffisant pour estimer une échéance lorsqu'il couvre moins de 14 jours, comporte moins de 3 sorties réalisées ou moins de 2 jours de sortie distincts. Ce seuil explicite sert à éviter une estimation à partir d'un historique trop faible.
 
 ## Développement et vérifications
 
@@ -97,4 +109,4 @@ npm test
 npm run test:integration
 ```
 
-`npm test` compile le projet puis exécute les tests unitaires d'authentification et d'autorisation. `npm run test:integration` exerce les routes HTTP, contrôleurs, middlewares et services avec la base configurée; il utilise `SPADS_SUPERADMIN_EMAIL` et `SPADS_SUPERADMIN_PASSWORD` si un Superadministrateur existe déjà, crée des données de test temporaires puis les supprime. À exécuter uniquement sur une base locale ou de test, jamais sur une base contenant des données de production.
+`npm test` compile le projet puis exécute les tests unitaires d'authentification et d'autorisation. `npm run test:integration` exerce les routes HTTP, contrôleurs, middlewares et services Produits, Flux, Disponibilité, Rupture et Rotation contre la base configurée; il utilise `SPADS_SUPERADMIN_EMAIL` et `SPADS_SUPERADMIN_PASSWORD`, crée des données de test temporaires puis les supprime. À exécuter uniquement sur une base locale ou de test, jamais sur une base contenant des données de production.
