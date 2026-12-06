@@ -25,7 +25,13 @@ export const createUserSchema = z.object({
         })
         .regex(/[^A-Za-z0-9]/, {
             error: "Le mot de passe doit contenir au moins un caractère spécial."
-        })
+        }),
+
+    /**
+     * Rôle à attribuer à la création (scénario administratif).
+     * Optionnel : en l'absence de roleId, le rôle par défaut "visiteur" est attribué s'il existe.
+     */
+    roleId: z.string().uuid().optional(),
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;

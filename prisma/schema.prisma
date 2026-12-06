@@ -3,58 +3,56 @@ datasource db {
   provider = "mysql"
 }
 
-
 // Générateur du client Prisma
 generator client {
   provider = "prisma-client"
-  output = "../generated/prisma"
+  output   = "../generated/prisma"
 }
-
 
 //Définition des modèles
 
 //modèle user
 model User {
-  idUser       String    @id @default(uuid())        
+  idUser       String   @id @default(uuid())
   userName     String
-  email        String    @unique
-  passwordHash String    // Stocker un hash, jamais le mot de passe brut
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  email        String   @unique
+  passwordHash String // Stocker un hash, jamais le mot de passe brut
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   userRoles       UserRole[]
   userPermissions UserPermission[]
+  sessions        Session[]
 }
-
 
 //modèle permission
 model Permission {
-  idPerm      String   @id @default(uuid())
-  libelle     String   @unique
+  idPerm          String           @id @default(uuid())
+  libelle         String           @unique
   descriptionPerm String?
-  rolePermissions RolePermission[]    // Rôles auxquels cette permission est accordée (RBAC)
+  rolePermissions RolePermission[] // Rôles auxquels cette permission est accordée (RBAC)
 
-  userPermissions UserPermission[]    // Utilisateurs auxquels cette permission est accordée directement, en dehors de tout rôle (ABAC)
+  userPermissions UserPermission[] // Utilisateurs auxquels cette permission est accordée directement, en dehors de tout rôle (ABAC)
 }
 
 //modèle role
 model Role {
-  idRole          String   @id @default(uuid())
-  nomRole         String   @unique
+  idRole          String  @id @default(uuid())
+  nomRole         String  @unique
   descriptionRole String?
-  isUnique Boolean @default(false)
+  isUnique        Boolean @default(false)
+  isActive Boolean @default(true)
 
-  userRoles   UserRole[]              // Relation RBAC : utilisateurs portant ce rôle
+  userRoles UserRole[] // Relation RBAC : utilisateurs portant ce rôle
 
-  rolePermissions RolePermission[]    // Permissions accordées à ce rôle
+  rolePermissions RolePermission[] // Permissions accordées à ce rôle
 }
-
 
 // Relation Role–Permission 
 model RolePermission {
-  role         Role       @relation(fields: [roleId], references: [idRole])
-  roleId       String
+  role   Role   @relation(fields: [roleId], references: [idRole])
+  roleId String
 
   permission   Permission @relation(fields: [permissionId], references: [idPerm])
   permissionId String
@@ -62,18 +60,16 @@ model RolePermission {
   @@id([roleId, permissionId])
 }
 
-
 // Relation User–Permission directe 
 model UserPermission {
-  user         User       @relation(fields: [userId], references: [idUser])
-  userId       String
+  user   User   @relation(fields: [userId], references: [idUser])
+  userId String
 
   permission   Permission @relation(fields: [permissionId], references: [idPerm])
   permissionId String
 
   @@id([userId, permissionId])
 }
-
 
 // Relation User–Role 
 model UserRole {
@@ -84,4 +80,21 @@ model UserRole {
   roleId String
 
   @@id([userId, roleId])
+}
+
+// Session serveur (jeton opaque) — révocation et inactivité natives
+model Session {
+  idSession      String   @id @default(uuid())
+  /// Jeton opaque transmis au client (Authorization: Bearer <token>)
+  token          String   @unique
+  lastActivityAt DateTime @default(now())
+  /// Expiration absolue maximale (filet de sécurité)
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [idUser])
+  userId String
+
+  @@index([userId])
+  @@index([expiresAt])
 }

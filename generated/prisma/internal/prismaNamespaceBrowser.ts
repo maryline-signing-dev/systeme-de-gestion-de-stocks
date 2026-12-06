@@ -56,7 +56,8 @@ export const ModelName = {
   Role: 'Role',
   RolePermission: 'RolePermission',
   UserPermission: 'UserPermission',
-  UserRole: 'UserRole'
+  UserRole: 'UserRole',
+  Session: 'Session'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -101,7 +102,8 @@ export const RoleScalarFieldEnum = {
   idRole: 'idRole',
   nomRole: 'nomRole',
   descriptionRole: 'descriptionRole',
-  isUnique: 'isUnique'
+  isUnique: 'isUnique',
+  isActive: 'isActive'
 } as const
 
 export type RoleScalarFieldEnum = (typeof RoleScalarFieldEnum)[keyof typeof RoleScalarFieldEnum]
@@ -129,6 +131,18 @@ export const UserRoleScalarFieldEnum = {
 } as const
 
 export type UserRoleScalarFieldEnum = (typeof UserRoleScalarFieldEnum)[keyof typeof UserRoleScalarFieldEnum]
+
+
+export const SessionScalarFieldEnum = {
+  idSession: 'idSession',
+  token: 'token',
+  lastActivityAt: 'lastActivityAt',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt',
+  userId: 'userId'
+} as const
+
+export type SessionScalarFieldEnum = (typeof SessionScalarFieldEnum)[keyof typeof SessionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -197,4 +211,13 @@ export const UserRoleOrderByRelevanceFieldEnum = {
 } as const
 
 export type UserRoleOrderByRelevanceFieldEnum = (typeof UserRoleOrderByRelevanceFieldEnum)[keyof typeof UserRoleOrderByRelevanceFieldEnum]
+
+
+export const SessionOrderByRelevanceFieldEnum = {
+  idSession: 'idSession',
+  token: 'token',
+  userId: 'userId'
+} as const
+
+export type SessionOrderByRelevanceFieldEnum = (typeof SessionOrderByRelevanceFieldEnum)[keyof typeof SessionOrderByRelevanceFieldEnum]
 

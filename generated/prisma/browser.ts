@@ -47,3 +47,8 @@ export type UserPermission = Prisma.UserPermissionModel
  * 
  */
 export type UserRole = Prisma.UserRoleModel
+/**
+ * Model Session
+ * 
+ */
+export type Session = Prisma.SessionModel

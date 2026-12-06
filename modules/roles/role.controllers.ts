@@ -60,16 +60,16 @@ class RoleController {
      */
     async getRoleById(req: Request, res: Response): Promise<void> {
         try {
-            const { id } = req.params;
+            const { idRole } = req.params;
 
-            if (typeof id !== "string") {
+            if (typeof idRole !== "string") {
                 res.status(400).json({
                     message: "Identifiant invalide.",
                 });
                 return;
             }
 
-            const role = await roleService.getRoleById(id);
+            const role = await roleService.getRoleById(idRole);
 
             if (!role) {
                 res.status(404).json({
@@ -115,6 +115,65 @@ class RoleController {
 
             res.status(500).json({
                 message: "Erreur lors de la modification du rôle.",
+            });
+        }
+    }
+
+    /**
+     * Désactiver un rôle
+     */
+    async disableRole(req: Request, res: Response): Promise<void> {
+        try {
+            const { idRole } = req.params;
+
+            if (typeof idRole !== "string") {
+                res.status(400).json({
+                    message: "Identifiant invalide.",
+                });
+                return;
+            }
+
+            const result = await roleService.disableRole(idRole);
+
+            res.status(200).json({
+                message: "Rôle désactivé avec succès.",
+                role: result.role,
+                ...(result.warning && { warning: result.warning }),
+            });
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                message: "Erreur lors de la désactivation du rôle.",
+            });
+        }
+    }
+
+    /**
+     * Réactiver un rôle
+     */
+    async enableRole(req: Request, res: Response): Promise<void> {
+        try {
+            const { idRole } = req.params;
+
+            if (typeof idRole !== "string") {
+                res.status(400).json({
+                    message: "Identifiant invalide.",
+                });
+                return;
+            }
+
+            const role = await roleService.enableRole(idRole);
+
+            res.status(200).json({
+                message: "Rôle réactivé avec succès.",
+                role,
+            });
+        } catch (error) {
+            console.error(error);
+
+            res.status(500).json({
+                message: "Erreur lors de la réactivation du rôle.",
             });
         }
     }

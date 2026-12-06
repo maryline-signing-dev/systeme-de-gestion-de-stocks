@@ -56,6 +56,49 @@ class RoleService {
             data,
         });
     }
+
+    /**
+     * Désactiver un rôle.
+     * Si des utilisateurs actifs portent encore ce rôle, un avertissement
+     * est renvoyé (sans bloquer l'opération).
+     */
+    async disableRole(idRole: string) {
+        const activeUsersCount = await prisma.userRole.count({
+            where: {
+                roleId: idRole,
+                user: {
+                    isActive: true,
+                },
+            },
+        });
+
+        const role = await prisma.role.update({
+            where: { idRole },
+            data: {
+                isActive: false,
+            },
+        });
+
+        return {
+            role,
+            warning:
+                activeUsersCount > 0
+                    ? `${activeUsersCount} utilisateur(s) actif(s) portent encore ce rôle.`
+                    : undefined,
+        };
+    }
+
+    /**
+     * Réactiver un rôle
+     */
+    async enableRole(idRole: string) {
+        return await prisma.role.update({
+            where: { idRole },
+            data: {
+                isActive: true,
+            },
+        });
+    }
 }
 
 export default new RoleService();

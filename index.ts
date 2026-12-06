@@ -4,11 +4,11 @@ import "dotenv/config";
 import userRoutes from "./modules/users/user.routes";
 import permissionRoutes from "./modules/permissions/permission.routes";
 import roleRoutes from "./modules/roles/role.routes";
-
+import authRoutes from "./modules/authentification/auth.routes";
 
 const app = express();
 
-const PORT = process.env.PORT ;
+const PORT = process.env.PORT || 3000;
 
 /**
  * Middleware permettant à Express de comprendre les requêtes contenant du JSON.
@@ -25,11 +25,15 @@ app.use("/users", userRoutes);
  */
 app.use("/permissions", permissionRoutes);
 
-
 /**
  * Routes du module Role
  */
 app.use("/roles", roleRoutes);
+
+/**
+ * Routes du module Authentification
+ */
+app.use("/auth", authRoutes);
 
 /**
  * Démarrage du serveur
