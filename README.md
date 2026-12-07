@@ -6,6 +6,7 @@ SPADS est une API d’aide à la décision pour gérer les produits et les mouve
 
 - Authentification par sessions opaques persistées en base, avec expiration et révocation.
 - Gestion des utilisateurs, rôles et permissions avec contrôles RBAC et ABAC.
+- Consultation transversale des utilisateurs, rôles, permissions, produits et flux : recherche, filtres autorisés, tri, pagination et regroupement.
 - Gestion des produits et de leurs autorisations de réception et de livraison.
 - Enregistrement et suivi des flux planifiés, en cours, réalisés ou annulés.
 - Calcul à la demande de la disponibilité passée, courante ou projetée.

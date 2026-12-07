@@ -212,6 +212,11 @@ test("Phase 1 routes return the expected results against the configured database
         const listing = await request("/users?page=1&limit=100", { token: adminToken });
         assert.equal(listing.response.status, 200);
         assert.equal(JSON.stringify(listing.body).includes("passwordHash"), false);
+        const byRole = await request(`/users?filters%5BroleId%5D=${visitorId}&limit=100`, { token: adminToken });
+        assert.equal(byRole.response.status, 200);
+        const byRoleMeta = byRole.body.pagination as Record<string, unknown>;
+        const visitorUsersCount = await prisma.userRole.count({ where: { roleId: visitorId } });
+        assert.equal(byRoleMeta.total, visitorUsersCount, "the roleId consultation filter returns the matching users");
         const logout = await request("/auth/logout", { method: "POST", token: adminToken });
         assert.equal(logout.response.status, 200);
         assert.equal((await request("/auth/me", { token: adminToken })).response.status, 401);

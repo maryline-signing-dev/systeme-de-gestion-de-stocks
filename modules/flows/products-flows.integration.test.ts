@@ -37,7 +37,9 @@ test("routes Produits et Flux appliquent authentification, validations et règle
   assert.equal((await request("/products", "POST", { designation: `Test phase2 ${suffix}`, unit: "kg", referenceQuantity: 1, referenceDate: new Date().toISOString() })).response.status, 409);
   const duplicate = await request("/products", "POST", { designation: `Test phase2 ${suffix}`, unit: "kg", referenceQuantity: 1, referenceDate: new Date().toISOString(), confirmSimilarDesignation: true });
   assert.equal(duplicate.response.status, 201); productIds.push(String(duplicate.body.idProduct));
-  const listed = await request(`/products?search=${encodeURIComponent(suffix)}`); assert.equal(listed.response.status, 200); assert.equal((listed.body.pagination as { total: number }).total, 2);
+  const listed = await request(`/products?search=${encodeURIComponent(suffix)}&filters%5BallowIncoming%5D=true&groupBy=status&sortBy=createdAt&sortOrder=desc`);
+  assert.equal(listed.response.status, 200); assert.equal((listed.body.pagination as { total: number }).total, 2);
+  assert.equal((listed.body.groups as Array<{ count: number }>)[0].count, 2);
   const invalidFlow = await request("/flows", "POST", { productId, type: "OUTGOING", quantity: 0, movementAt: new Date().toISOString() }); assert.equal(invalidFlow.response.status, 400);
   const futureCompleted = await request("/flows", "POST", { productId, type: "INCOMING", quantity: 1, movementAt: new Date(Date.now() + 86_400_000).toISOString(), status: "COMPLETED" }); assert.equal(futureCompleted.response.status, 400);
   assert.equal((await request(`/products/${productId}`, "PUT", { allowOutgoing: false })).response.status, 200);
@@ -51,6 +53,10 @@ test("routes Produits et Flux appliquent authentification, validations et règle
   assert.equal((await request(`/products/${productId}/archive`, "PATCH")).response.status, 409);
   assert.equal((await request(`/products/${productId}/status`, "PATCH", { status: "INACTIVE" })).response.status, 409);
   assert.equal((await request(`/flows/${flowId}/cancel`, "PATCH")).response.status, 200);
+  const flowList = await request(`/flows?search=${encodeURIComponent(suffix)}&status=CANCELLED&groupBy=status&sortBy=movementAt&sortOrder=desc`);
+  assert.equal(flowList.response.status, 200); assert.equal((flowList.body.pagination as { total: number }).total, 1);
+  assert.equal((flowList.body.data as Array<{ product?: { designation?: string } }>)[0].product?.designation, `Test phase2 ${suffix}`);
+  assert.equal((flowList.body.groups as Array<{ group: string }>)[0].group, "CANCELLED");
   assert.equal((await request(`/flows/${flowId}/status`, "PATCH", { status: "COMPLETED" })).response.status, 409);
   assert.equal((await request(`/products/${productId}/archive`, "PATCH")).response.status, 200);
   assert.equal((await request(`/products/${productId}/restore`, "PATCH")).response.status, 200);

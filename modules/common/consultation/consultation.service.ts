@@ -1,10 +1,14 @@
-import { ConsultableDelegate,ConsultationConfig, ConsultationParams, ConsultationResult,} from "./consultation.types";
-import { buildOrderBy,buildWhereClause,calculatePagination,calculateTotalPages, groupResults,} from "./consultation.utils";
+import type { ConsultableDelegate, ConsultationConfig, ConsultationParams, ConsultationResult } from "./consultation.types";
+import { buildOrderBy, buildWhereClause, calculatePagination, calculateTotalPages, groupResults } from "./consultation.utils";
 
 /*
 Moteur générique de consultation transversale.
 */
-export async function consult<T>( delegate: ConsultableDelegate<T>, params: ConsultationParams, config: ConsultationConfig<T>): Promise<ConsultationResult<T>> {
+export async function consult<T>(
+    delegate: ConsultableDelegate<T>,
+    params: ConsultationParams,
+    config: ConsultationConfig,
+): Promise<ConsultationResult<T>> {
 
     const where = buildWhereClause(params, config);
     const orderBy = buildOrderBy(params, config);
@@ -28,7 +32,7 @@ export async function consult<T>( delegate: ConsultableDelegate<T>, params: Cons
     const groupBy = params.groupBy;
     const canGroup =
         groupBy !== undefined &&
-        config.groupableFields.includes(groupBy as keyof T);
+        config.groupableFields.includes(groupBy);
 
     if (canGroup) {
         result.groups = groupResults(data, groupBy as string);

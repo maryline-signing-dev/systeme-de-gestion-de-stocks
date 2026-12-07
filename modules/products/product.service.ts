@@ -2,11 +2,13 @@ import prisma from "../../config/database";
 import type { Prisma } from "../../generated/prisma/client";
 import type { StockFlowStatus } from "../../generated/prisma/client";
 import type { z } from "zod";
-import { createProductSchema, productListSchema, updateProductSchema } from "./product.schema";
+import { consult } from "../common/consultation/consultation.service";
+import type { ConsultationParams } from "../common/consultation/consultation.types";
+import { productConsultationConfig } from "./product.consultation.config";
+import { createProductSchema, updateProductSchema } from "./product.schema";
 
 type NewProduct = z.infer<typeof createProductSchema>;
 type ProductUpdate = z.infer<typeof updateProductSchema>;
-type ProductList = z.infer<typeof productListSchema>;
 const activeFlow: Prisma.StockFlowWhereInput = { status: { in: ["PLANNED", "IN_PROGRESS"] satisfies StockFlowStatus[] } };
 
 class ProductService {
@@ -16,16 +18,8 @@ class ProductService {
     if (similar && !confirmSimilarDesignation) { const error = new Error("SIMILAR_PRODUCT_EXISTS"); Object.assign(error, { similar }); throw error; }
     return prisma.product.create({ data: productData });
   }
-  async list(q: ProductList) {
-    const where: Prisma.ProductWhereInput = {
-      ...(q.status ? { status: q.status } : {}),
-      ...(q.search ? { OR: [{ designation: { contains: q.search } }, { description: { contains: q.search } }] } : {}),
-    };
-    const [data, total] = await Promise.all([
-      prisma.product.findMany({ where, orderBy: { [q.sortBy]: q.sortOrder }, skip: (q.page - 1) * q.limit, take: q.limit }),
-      prisma.product.count({ where }),
-    ]);
-    return { data, pagination: { page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) } };
+  async list(params: ConsultationParams) {
+    return consult(prisma.product, params, productConsultationConfig);
   }
   get(id: string) { return prisma.product.findUnique({ where: { idProduct: id }, include: { _count: { select: { flows: true } } } }); }
   async update(id: string, data: ProductUpdate) {

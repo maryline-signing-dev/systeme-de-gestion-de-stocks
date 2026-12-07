@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import roleService from "./role.services";
-import { consultationSchema } from "../common/consultation/consultation.schema";
+import { consultationSchema, normalizeConsultationQuery } from "../common/consultation/consultation.schema";
 import { createRoleSchema, rolePermissionSchema, updateRoleSchema } from "./role.schema";
 
 class RoleController {
@@ -37,7 +37,7 @@ class RoleController {
      */
     async listRoles(req: Request, res: Response): Promise<void> {
         try {
-            const parsed = consultationSchema.safeParse(req.query);
+            const parsed = consultationSchema.safeParse(normalizeConsultationQuery(req.query));
 
             if (!parsed.success) {
                 res.status(400).json({

@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import userService from "./user.service";
-import { consultationSchema } from "../common/consultation/consultation.schema";
+import { consultationSchema, normalizeConsultationQuery } from "../common/consultation/consultation.schema";
 import { createUserSchema, permissionAssignmentSchema, roleAssignmentSchema, updateUserSchema } from "./user.schema";
 
 class UserController {
@@ -65,7 +65,7 @@ class UserController {
     */
     async listUsers(req: Request, res: Response): Promise<void> {
         try {
-            const parsed = consultationSchema.safeParse(req.query);
+            const parsed = consultationSchema.safeParse(normalizeConsultationQuery(req.query));
 
             if (!parsed.success) {
                 res.status(400).json({

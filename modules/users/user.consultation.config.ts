@@ -1,11 +1,16 @@
-import type { User } from "../../generated/prisma/client";
-import { ConsultationConfig } from "../common/consultation/consultation.types";
+import type { ConsultationConfig } from "../common/consultation/consultation.types";
 
 
-export const userConsultationConfig: ConsultationConfig<User> = {
+export const userConsultationConfig: ConsultationConfig = {
     searchableFields: ["userName", "email"],
     sortableFields: ["userName", "email", "idUser"],
-    filterableFields: ["isActive"],
+    filterableFields: ["isActive", "roleId"],
     groupableFields: ["isActive"],
     defaultSortBy: "userName",
+    stableSortBy: ["idUser"],
+    filterExpressions: {
+        roleId: value => typeof value === "string" && value.trim() !== ""
+            ? { userRoles: { some: { roleId: value.trim() } } }
+            : undefined,
+    },
 }

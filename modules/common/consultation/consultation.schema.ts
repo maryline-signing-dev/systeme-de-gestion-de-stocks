@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+export function normalizeConsultationQuery(query: unknown): unknown {
+    if (query === null || typeof query !== "object" || Array.isArray(query)) return query;
+
+    const source = query as Record<string, unknown>;
+    const filters = source.filters !== null && typeof source.filters === "object" && !Array.isArray(source.filters)
+        ? { ...(source.filters as Record<string, unknown>) }
+        : {};
+    let hasFilters = Object.keys(filters).length > 0;
+
+    for (const [key, value] of Object.entries(source)) {
+        const match = /^filters\[([^\]]+)\]$/.exec(key);
+        if (!match) continue;
+        filters[match[1]] = value;
+        hasFilters = true;
+    }
+
+    return hasFilters ? { ...source, filters } : source;
+}
+
 export const consultationSchema = z.object({
 
     page: z.coerce
@@ -13,7 +32,7 @@ export const consultationSchema = z.object({
         .int()
         .min(1)
         .max(100)
-        .default(5),
+        .default(20),
 
     search: z
         .string()

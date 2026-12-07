@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import service from "./product.service";
 import { changeProductStatusSchema, createProductSchema, productListSchema, updateProductSchema } from "./product.schema";
+import { normalizeConsultationQuery } from "../common/consultation/consultation.schema";
 
 function error(res: Response, e: unknown, fallback: string): void {
   if (e instanceof Error) {
@@ -15,7 +16,7 @@ function error(res: Response, e: unknown, fallback: string): void {
 }
 class ProductController {
   async create(req: Request, res: Response) { const p = createProductSchema.safeParse(req.body); if (!p.success) { res.status(400).json({ message: "Données invalides.", errors: p.error.issues }); return; } try { res.status(201).json(await service.create(p.data)); } catch (e) { error(res, e, "Impossible de créer le produit."); } }
-  async list(req: Request, res: Response) { const p = productListSchema.safeParse(req.query); if (!p.success) { res.status(400).json({ message: "Paramètres invalides.", errors: p.error.issues }); return; } try { res.json(await service.list(p.data)); } catch (e) { error(res, e, "Impossible de consulter les produits."); } }
+  async list(req: Request, res: Response) { const p = productListSchema.safeParse(normalizeConsultationQuery(req.query)); if (!p.success) { res.status(400).json({ message: "Paramètres invalides.", errors: p.error.issues }); return; } try { res.json(await service.list(p.data)); } catch (e) { error(res, e, "Impossible de consulter les produits."); } }
   async get(req: Request, res: Response) { try { const item = await service.get(String(req.params.idProduct)); if (!item) { res.status(404).json({ message: "Produit introuvable." }); return; } res.json(item); } catch (e) { error(res, e, "Impossible de consulter le produit."); } }
   async update(req: Request, res: Response) { const p = updateProductSchema.safeParse(req.body); if (!p.success) { res.status(400).json({ message: "Données invalides.", errors: p.error.issues }); return; } try { res.json(await service.update(String(req.params.idProduct), p.data)); } catch (e) { error(res, e, "Impossible de modifier le produit."); } }
   async status(req: Request, res: Response) { const p = changeProductStatusSchema.safeParse(req.body); if (!p.success) { res.status(400).json({ message: "État invalide.", errors: p.error.issues }); return; } try { res.json(await service.setStatus(String(req.params.idProduct), p.data.status)); } catch (e) { error(res, e, "Impossible de modifier l'état du produit."); } }

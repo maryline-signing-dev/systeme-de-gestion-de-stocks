@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import permissionService from "./permission.services";
-import { consultationSchema } from "../common/consultation/consultation.schema";
+import { consultationSchema, normalizeConsultationQuery } from "../common/consultation/consultation.schema";
 import { createPermissionSchema, updatePermissionSchema } from "./permission.schema";
 
 class PermissionController {
@@ -35,7 +35,7 @@ class PermissionController {
      */
     async listPermissions(req: Request, res: Response): Promise<void> {
         try {
-            const parsed = consultationSchema.safeParse(req.query);
+            const parsed = consultationSchema.safeParse(normalizeConsultationQuery(req.query));
 
             if (!parsed.success) {
                 res.status(400).json({

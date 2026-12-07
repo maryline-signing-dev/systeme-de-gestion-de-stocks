@@ -18,17 +18,21 @@ export interface ConsultationParams {
 /*
 Configuration propre à chaque entité utilisant le moteur de consultation.
  */
-export interface ConsultationConfig<T> {
+export interface ConsultationConfig {
 
-    searchableFields: (keyof T)[];    //champs pour recherche textuelle autorisée
+    searchableFields: string[];    //champs scalaires ou chemins relationnels autorisés
     
-    sortableFields: (keyof T)[];      //champs utilisables pour le tri
+    sortableFields: string[];      //champs utilisables pour le tri
     
-    filterableFields: (keyof T)[];   //champs utilisables comme filtres
+    filterableFields: string[];   //champs scalaires, relationnels ou alias autorisés
 
-    groupableFields: (keyof T)[];   //champs utilisables pour le groupage
+    groupableFields: string[];   //champs scalaires ou chemins relationnels autorisés
 
-    defaultSortBy: keyof T;    //champ de tri appliqué lorsque est absent ou invalide
+    defaultSortBy: string;    //champ de tri appliqué lorsque est absent ou invalide
+
+    stableSortBy?: string[]; //clés secondaires fixes pour stabiliser la pagination
+
+    filterExpressions?: Record<string, (value: unknown) => Record<string, unknown> | undefined>;
 }
 
 /*
@@ -68,7 +72,7 @@ Contraintes pour une entite d'exploiter la consultation transversale
 export interface ConsultableDelegate<T>{
     findMany(args:{
         where?: Record<string,unknown>;
-        orderBy?: Record<string,"asc"| "desc">;
+        orderBy?: Record<string,"asc"| "desc"> | Array<Record<string,"asc"| "desc">>;
         skip?: number;
         take?:number;
     }): Promise<T[]>

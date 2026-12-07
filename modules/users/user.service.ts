@@ -1,8 +1,8 @@
 import bcrypt from "bcrypt";
 import prisma from "../../config/database";
 import { Prisma, type User } from "../../generated/prisma/client";
-import { buildOrderBy, buildWhereClause, calculatePagination, calculateTotalPages, groupResults } from "../common/consultation/consultation.utils";
-import type { ConsultationParams, ConsultationResult, GroupedResult } from "../common/consultation/consultation.types";
+import { consult } from "../common/consultation/consultation.service";
+import type { ConsultableDelegate, ConsultationParams, ConsultationResult } from "../common/consultation/consultation.types";
 import { userConsultationConfig } from "./user.consultation.config";
 import type { CreateUserInput } from "./user.schema";
 
@@ -18,6 +18,18 @@ const SAFE_USER_SELECT = {
     createdAt: true,
     updatedAt: true,
 } as const;
+type SafeUser = Pick<User, keyof typeof SAFE_USER_SELECT>;
+
+const safeUserConsultationDelegate: ConsultableDelegate<SafeUser> = {
+    findMany: args => prisma.user.findMany({
+        where: args.where as Prisma.UserWhereInput | undefined,
+        orderBy: args.orderBy as Prisma.UserOrderByWithRelationInput | Prisma.UserOrderByWithRelationInput[] | undefined,
+        skip: args.skip,
+        take: args.take,
+        select: SAFE_USER_SELECT,
+    }),
+    count: args => prisma.user.count({ where: args.where as Prisma.UserWhereInput | undefined }),
+};
 
 function isUniqueConstraintError(error: unknown): boolean {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -91,27 +103,8 @@ class UserService {
         });
     }
 
-    async listUsers(params: ConsultationParams): Promise<ConsultationResult<Pick<User, keyof typeof SAFE_USER_SELECT>>> {
-        const where = buildWhereClause(params, userConsultationConfig) as Prisma.UserWhereInput;
-        const roleId = params.filters?.roleId;
-        if (typeof roleId === "string" && roleId.trim() !== "") {
-            where.userRoles = { some: { roleId: roleId.trim() } };
-        }
-        const orderBy = buildOrderBy(params, userConsultationConfig);
-        const { skip, take } = calculatePagination(params.page, params.limit);
-        const typedOrder = orderBy as Prisma.UserOrderByWithRelationInput;
-        const [data, total] = await Promise.all([
-            prisma.user.findMany({ where, orderBy: typedOrder, skip, take, select: SAFE_USER_SELECT }),
-            prisma.user.count({ where }),
-        ]);
-        const result: ConsultationResult<Pick<User, keyof typeof SAFE_USER_SELECT>> = {
-            data,
-            pagination: { page: params.page, limit: params.limit, total, totalPages: calculateTotalPages(total, params.limit) },
-        };
-        if (params.groupBy && userConsultationConfig.groupableFields.includes(params.groupBy as keyof User)) {
-            result.groups = groupResults(data, params.groupBy) as GroupedResult<Pick<User, keyof typeof SAFE_USER_SELECT>>[];
-        }
-        return result;
+    async listUsers(params: ConsultationParams): Promise<ConsultationResult<SafeUser>> {
+        return consult<SafeUser>(safeUserConsultationDelegate, params, userConsultationConfig);
     }
 
     async updateUser(idUser: string, data: { userName?: string; email?: string }) {
